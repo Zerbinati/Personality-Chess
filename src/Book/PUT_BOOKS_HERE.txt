@@ -1,0 +1,2 @@
+Copy the Polyglot .bin files referenced by the JSON profiles into this directory.
+Each JSON profile must store only the file name, for example: "BookFile": "tal.bin".
