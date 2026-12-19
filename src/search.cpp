@@ -19,6 +19,7 @@
 /*
   This file is part of the modified Personality engine.
   Modified 2026-12-19: normalized the upstream license header.
+  Modified 2026-12-19 (STEP 1): removed direct move selection from learned experience.
 */
 
 #include <algorithm> // For std::clamp
@@ -306,89 +307,10 @@ void MainThread::search() {
   {
       if (!Limits.infinite && !Limits.mate)
       {
-          //Check polyglot books first
+          // Check the personality Polyglot book
           if (activePersonality.PersonalityBook
               && rootPos.game_ply() / 2 < activePersonality.BookDepth)
               bookMove = polybook[0].probe(rootPos, activePersonality.BookWidth);
-
-          //Check experience book second
-          if (bookMove == MOVE_NONE && (bool)Options["Experience Book"] && rootPos.game_ply() / 2 < (int)Options["Experience Book Max Moves"] && Experience::enabled())
-          {
-              Depth expBookMinDepth = (Depth)Options["Experience Book Min Depth"];
-              const Experience::ExpEntryEx* exp = Experience::probe(rootPos.key());
-
-              if (exp)
-              {
-                  int evalImportance = (int)Options["Experience Book Eval Importance"];
-                  vector<pair<const Experience::ExpEntryEx*, int>> quality;
-                  const Experience::ExpEntryEx* temp = exp;
-                  while (temp)
-                  {
-                      if (temp->depth >= expBookMinDepth)
-                      {
-                          pair<int, bool> q = temp->quality(rootPos, evalImportance);
-                          if (q.first > 0 && !q.second)
-                              quality.emplace_back(temp, q.first);
-                      }
-
-                      temp = temp->next;
-                  }
-
-                  //Sort experience moves based on quality
-                  stable_sort(
-                      quality.begin(),
-                      quality.end(),
-                      [](const pair<const Experience::ExpEntryEx*, int>& a, const pair<const Experience::ExpEntryEx*, int>& b)
-                      {
-                          return a.second > b.second;
-                      });
-
-                  if (quality.size())
-                  {
-                      //Sort experience moves based on quality
-                      stable_sort(
-                          quality.begin(),
-                          quality.end(),
-                          [](const pair<const Experience::ExpEntryEx*, int>& a, const pair<const Experience::ExpEntryEx*, int>& b)
-                          {
-                              return a.second > b.second;
-                          });
-
-                      //Provide some info to the GUI about available exp moves
-                      int expCount = 0;
-                      for (auto it = quality.rbegin(); it != quality.rend(); ++it)
-                      {
-                          ++expCount;
-
-                          sync_cout
-                              << "info"
-                              << " depth "    << it->first->depth
-                              << " seldepth " << it->first->depth
-                              << " multipv 1"
-                              << " score "    << UCI::value(it->first->value)
-                              << " nodes "    << expCount
-                              << " nps 0"
-                              << " tbhits 0"
-                              << " time 0"
-                              << " pv " << UCI::move(it->first->move, rootPos.is_chess960())
-                              << sync_endl;
-                      }
-
-                      //Apply 'Best Move'
-                      if ((bool)Options["Experience Book Best Move"] == false && quality.size() > 1)
-                      {
-                          static PRNG rng(now());
-
-                          //Pick one move of the top 50%
-                          bookMove = quality[rng.rand<uint32_t>() % std::max<uint32_t>(quality.size() / 2, 2)].first->move;
-                      }
-                      else
-                      {
-                          bookMove = quality.front().first->move;
-                      }
-                  }
-              }
-          }
       }
 
       if (bookMove != MOVE_NONE && std::find(rootMoves.begin(), rootMoves.end(), bookMove) != rootMoves.end())

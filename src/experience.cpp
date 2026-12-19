@@ -19,6 +19,7 @@
 /*
   This file is part of the modified Personality engine.
   Modified 2026-12-19: normalized the upstream license header.
+  Modified 2026-12-19 (STEP 1): retained a fixed internal Eval Importance of 5 for experience inspection.
 */
 
 #include <cassert>
@@ -1569,12 +1570,13 @@ namespace Experience
             return;
         }
 
-        int evalImportance = (int)Options["Experience Book Eval Importance"];
+        // Internal quality weighting for the experience inspection commands.
+        constexpr int EvalImportance = 5;
         vector<pair<const ExpEntryEx*, int>> quality;
         const ExpEntryEx* temp = expEx;
         while (temp)
         {
-            quality.emplace_back(temp, temp->quality(pos, evalImportance).first);
+            quality.emplace_back(temp, temp->quality(pos, EvalImportance).first);
             temp = temp->next;
         }
 

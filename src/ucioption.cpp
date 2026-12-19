@@ -19,6 +19,7 @@
 /*
   This file is part of the modified Personality engine.
   Modified 2026-12-19: normalized the upstream license header.
+  Modified 2026-12-19 (STEP 1): removed the five obsolete book-related UCI options.
 */
 
 #include <algorithm>
@@ -178,11 +179,6 @@ void init(OptionsMap& o) {
     o["Experience Enabled"]    << Option(true, on_exp_enabled);
     o["Experience File"]       << Option("personality.exp", on_exp_file);
     o["Experience Readonly"]   << Option(false);
-    o["Experience Book"]       << Option(false);
-    o["Experience Book Best Move"] << Option(true);
-    o["Experience Book Eval Importance"] << Option(5, 0, 10);
-    o["Experience Book Min Depth"] << Option(27, EXP_MIN_DEPTH, 64);
-    o["Experience Book Max Moves"] << Option(100, 1, 100);
 }
 
 /// Our case insensitive less() function as required by UCI protocol
