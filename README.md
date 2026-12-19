@@ -2,7 +2,7 @@
 
 Personality is a UCI chess engine derived from Stockfish and developed further by M.Z.
 Its general engine code is licensed under the GNU General Public License, version 3
-or (at your option) any later version. See [LICENSE](LICENSE).
+or (at your option) any later version. See [Copying.txt](Copying.txt) (also provided as [LICENSE](LICENSE)).
 
 This release-candidate source tree retains the engine's full profile-loading,
 evaluation, search, experience and opening-book implementation. The individual
@@ -73,9 +73,7 @@ isready
 ```
 
 Set `Load Personality` to `<empty>` to restore the neutral profile.
-See [Personality Parameters V2](docs/PERSONALITY_PARAMETERS_V2.md) for the
-original technical notes. The historical validation results in that document
-are not new test results for this release candidate.
+The loaded JSON profile defines the playing style, Elo and optional opening book.
 
 ## Source and distribution
 
@@ -84,12 +82,13 @@ corresponding source or a clear link to the exact source revision and build
 parameters, without an additional charge for access to the source. Preserve
 all copyright and license notices and include the applicable license texts
 with binary distributions. Do not restrict the rights granted by the GPL.
-Include the original AUTHORS and third-party notices before release.
+The original Stockfish credits and the Personality-specific contributor are listed
+in [AUTHORS](AUTHORS). Preserve the included third-party notices.
 
 Upstream project: https://github.com/official-stockfish/Stockfish
 
-Original source archive did not include the upstream AUTHORS file or the
-complete historical notices. These must be restored from the actual original
-license package, not reconstructed from guesses. See
-[release checklist](docs/RELEASE_CHECKLIST.md). **This is a release candidate,
-not yet approved for public distribution.**
+For each distributed binary, record the exact Git commit or release tag,
+compiler, architecture, build flags and the PERSONALITY and EXE arguments.
+The binary package should include the GPL license, the applicable third-party
+notices and a SOURCE.txt identifying its corresponding source. Windows builds
+should be validated before the corresponding package is released.

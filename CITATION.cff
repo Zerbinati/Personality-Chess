@@ -1,23 +1,24 @@
-# This CITATION.cff file was generated with cffinit.
-# Visit https://bit.ly/cffinit to generate yours today!
-
 cff-version: 1.2.0
-title: Stockfish
-message: >-
-  Please cite this software using the metadata from this
-  file.
+title: Personality-Chess
+message: Please cite this modified chess engine using the metadata in this file.
 type: software
 authors:
+  - name: M.Z
   - name: The Stockfish developers (see AUTHORS file)
-repository-code: 'https://github.com/official-stockfish/Stockfish'
-url: 'https://stockfishchess.org/'
-repository-artifact: 'https://stockfishchess.org/download/'
-abstract: Stockfish is a free and strong UCI chess engine.
+repository-code: 'https://github.com/Zerbinati/Personality-Chess'
+url: 'https://github.com/Zerbinati/Personality-Chess'
+abstract: A UCI chess engine derived from Stockfish with configurable playing-style profiles.
 keywords:
   - chess
-  - artificial intelligence (AI)
-  - tree search
+  - UCI
+  - chess engine
+  - playing style
   - alpha-beta search
-  - neural networks (NN)
-  - efficiently updatable neural networks (NNUE)
-license: GPL-3.0
+license: GPL-3.0-or-later
+references:
+  - type: software
+    title: Stockfish
+    authors:
+      - name: The Stockfish developers
+    repository-code: 'https://github.com/official-stockfish/Stockfish'
+    url: 'https://stockfishchess.org/'
