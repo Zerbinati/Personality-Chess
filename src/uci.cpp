@@ -19,6 +19,7 @@
 /*
   This file is part of the modified Personality engine.
   Modified 2026-12-19: normalized the upstream license header.
+  Modified 2026-12-20 (STEP 3): mark bench searches and preserve the first-position-only learning policy.
   Modified 2026-12-19: update help/license identification and filename.
 */
 
@@ -130,13 +131,14 @@ namespace {
   // sets the thinking time and other parameters from the input string, then starts
   // with a search.
 
-  void go(Position& pos, istringstream& is, StateListPtr& states) {
+  void go(Position& pos, istringstream& is, StateListPtr& states, bool benchmark = false) {
 
     Search::LimitsType limits;
     string token;
     bool ponderMode = false;
 
     limits.startTime = now(); // The search starts as early as possible
+    limits.benchmark = benchmark;
 
     while (is >> token)
         if (token == "searchmoves") // Needs to be the last command on the line
@@ -190,7 +192,13 @@ namespace {
             cerr << "\nPosition: " << cnt++ << '/' << num << " (" << pos.fen() << ")" << endl;
             if (token == "go")
             {
-               go(pos, is, states);
+               // The position command may resume learning at startpos.
+               // Preserve the single-first-position policy even in a custom
+               // benchmark with repeated start positions.
+               if (learningWasPaused || benchmarkExperienceInitialized)
+                   Experience::pause_learning();
+
+               go(pos, is, states, true); // Actual search, never a Polyglot hit.
                Threads.main()->wait_for_search_finished();
                nodes += Threads.nodes_searched();
 

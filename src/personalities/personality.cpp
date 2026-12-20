@@ -19,6 +19,7 @@
 /*
   This file is part of the modified Personality engine.
   Modified 2026-12-19: normalized the upstream license header.
+  Modified 2026-12-20 (STEP 2): require the JSON profile ID and report it on successful loading.
 */
 
 #include "personality.h"
@@ -78,8 +79,8 @@ const ParameterSpec* find_spec(const std::string& key) {
     return nullptr;
 }
 
-constexpr std::array<const char*, 11> TopLevelKeys{{
-    "name", "description", "Personality", "Elo", "Elo_Note",
+constexpr std::array<const char*, 12> TopLevelKeys{{
+    "id", "name", "description", "Personality", "Elo", "Elo_Note",
     "PersonalityBook", "BookFile", "BookWidth", "BookDepth",
     "evaluation", "explanation"
 }};
@@ -145,6 +146,10 @@ bool Personality::load_from_file(const std::string& filename, std::string* error
         Personality candidate;
         candidate.sourceFile = filename;
 
+        if (!document.contains("id") || !document["id"].is_string()
+            || document["id"].get<std::string>().empty())
+            throw std::runtime_error("Field 'id' must be a nonempty string");
+
         if (document.contains("name") && !document["name"].is_string())
             throw std::runtime_error("Field 'name' must be a string");
         if (document.contains("description") && !document["description"].is_string())
@@ -156,6 +161,7 @@ bool Personality::load_from_file(const std::string& filename, std::string* error
         if (document.contains("BookFile") && !document["BookFile"].is_string())
             throw std::runtime_error("Field 'BookFile' must be a string");
 
+        candidate.id = document["id"].get<std::string>();
         candidate.name = document.value("name", std::string("Default"));
         candidate.description = document.value("description", std::string("No description provided"));
         candidate.personalityEnabled = document.value("Personality", true);
@@ -285,6 +291,7 @@ int Personality::get_evaluation_param(const std::string& key, int defaultValue) 
 
 void Personality::print_summary() const {
     std::cout << "info string Personality loaded: " << name << std::endl;
+    std::cout << "info string Personality ID: " << id << std::endl;
     std::cout << "info string Personality enabled: "
               << (personalityEnabled ? "true" : "false") << std::endl;
     std::cout << "info string Personality Elo: " << Elo << std::endl;

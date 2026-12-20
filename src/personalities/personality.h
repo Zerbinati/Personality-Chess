@@ -19,6 +19,7 @@
 /*
   This file is part of the modified Personality engine.
   Modified 2026-12-19: normalized the upstream license header.
+  Modified 2026-12-20 (STEP 2): store the profile identity separately from its name.
 */
 
 #ifndef PERSONALITY_H_INCLUDED
@@ -48,6 +49,7 @@ public:
 
     int get_evaluation_param(const std::string& key, int defaultValue = 0) const;
 
+    std::string id;
     std::string name = "Default";
     std::string description = "No description provided";
     std::string sourceFile;

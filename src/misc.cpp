@@ -19,6 +19,7 @@
 /*
   This file is part of the modified Personality engine.
   Modified 2026-12-19: normalized the upstream license header.
+  Modified 2026-12-20 (STEP 2): use a compiled personality identity independent of the display name.
   Modified 2026-12-19: configure the UCI display name and author attribution.
 */
 
@@ -95,7 +96,10 @@ using fun8_t = bool(*)(HANDLE, BOOL, PTOKEN_PRIVILEGES, DWORD, PTOKEN_PRIVILEGES
 
 // Default for builds outside the supplied Makefile.
 #ifndef PERSONALITY_UCI_NAME
-#define PERSONALITY_UCI_NAME "Personality"
+#define PERSONALITY_UCI_NAME "Alekhine"
+#endif
+#ifndef PERSONALITY_COMPILED_ID
+#define PERSONALITY_COMPILED_ID "Alekhine"
 #endif
 
 using namespace std;
@@ -175,6 +179,10 @@ public:
 };
 
 } // namespace
+
+const char* compiled_personality_id() {
+    return PERSONALITY_COMPILED_ID;
+}
 
 /// engine_info() returns the full name of the current Stockfish version. This
 /// will be either "Stockfish <Tag> DD-MM-YY" (where DD-MM-YY is the date when

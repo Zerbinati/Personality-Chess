@@ -19,6 +19,9 @@
 /*
   This file is part of the modified Personality engine.
   Modified 2026-12-19: normalized the upstream license header.
+  Modified 2026-12-20 (STEP 4): allow PGO and manual bench learning without JSON while protecting normal neutral games.
+  Modified 2026-12-20 (STEP 3): bypass only the native book for benchmark searches.
+  Modified 2026-12-20 (STEP 2): skip collection of new experience when the matching profile is inactive.
   Modified 2026-12-19 (STEP 1): removed direct move selection from learned experience.
 */
 
@@ -53,6 +56,14 @@ inline int personality_elo_for_strength() {
         return 0;  // Full engine strength
 
     return personality.elo();
+}
+
+// The bare compiled engine may initialize and inspect its EXP through bench.
+// Normal games still need a validated active personality, avoiding accidental
+// neutral-game learning in a named personality's experience.
+inline bool experience_for_search() {
+    return Experience::enabled()
+        && (Stockfish::Search::Limits.benchmark || Stockfish::activePersonality.enabled());
 }
 
 }  // namespace
@@ -305,7 +316,7 @@ void MainThread::search() {
   }
   else
   {
-      if (!Limits.infinite && !Limits.mate)
+      if (!Limits.benchmark && !Limits.infinite && !Limits.mate)
       {
           // Check the personality Polyglot book
           if (activePersonality.PersonalityBook
@@ -357,6 +368,7 @@ void MainThread::search() {
       bestThread = Threads.get_best_thread();
 
   if (    bookMove == MOVE_NONE
+      &&  experience_for_search()
       && !Experience::is_learning_paused()
       && !bestThread->rootPos.is_chess960()
       && !(bool)Options["Experience Readonly"]
@@ -818,7 +830,7 @@ int moveCount, captureCount, quietCount, improvement;
         ss->ttPv = PvNode || (ss->ttHit && tte->is_pv());
 
     //Probe experience data
-    const Experience::ExpEntryEx *expEx = excludedMove == MOVE_NONE && Experience::enabled() ? Experience::probe(pos.key()) : nullptr;
+    const Experience::ExpEntryEx *expEx = excludedMove == MOVE_NONE && experience_for_search() ? Experience::probe(pos.key()) : nullptr;
     const Experience::ExpEntryEx* tempExp = expEx;
     const Experience::ExpEntryEx* bestExp = nullptr;
 

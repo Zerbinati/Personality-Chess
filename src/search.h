@@ -19,6 +19,7 @@
 /*
   This file is part of the modified Personality engine.
   Modified 2026-12-19: normalized the upstream license header.
+  Modified 2026-12-20 (STEP 3): mark benchmark searches internally without exposing a new UCI option.
 */
 
 #ifndef SEARCH_H_INCLUDED
@@ -97,6 +98,7 @@ struct LimitsType {
     time[WHITE] = time[BLACK] = inc[WHITE] = inc[BLACK] = npmsec = movetime = TimePoint(0);
     movestogo = depth = mate = perft = infinite = 0;
     nodes = 0;
+    benchmark = false;
   }
 
   bool use_time_management() const {
@@ -107,6 +109,7 @@ struct LimitsType {
   TimePoint time[COLOR_NB], inc[COLOR_NB], npmsec, movetime, startTime;
   int movestogo, depth, mate, perft, infinite;
   int64_t nodes;
+  bool benchmark; // Internal flag: do not select a native-book move during bench.
 };
 
 extern LimitsType Limits;

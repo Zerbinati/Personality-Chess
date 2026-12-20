@@ -19,6 +19,7 @@
 /*
   This file is part of the modified Personality engine.
   Modified 2026-12-19: normalized the upstream license header.
+  Modified 2026-12-20 (STEP 3): declare automatic profile startup.
 */
 
 #ifndef UCI_H_INCLUDED
@@ -73,6 +74,7 @@ private:
 };
 
 void init(OptionsMap&);
+void load_default_personality();
 void loop(int argc, char* argv[]);
 std::string value(Value v);
 std::string square(Square s);

@@ -19,6 +19,8 @@
 /*
   This file is part of the modified Personality engine.
   Modified 2026-12-19: normalized the upstream license header.
+  Modified 2026-12-20 (STEP 4): initialize the compiled experience even in the bare PGO build directory.
+  Modified 2026-12-20 (STEP 3): activate the matching profile after thread initialization and before UCI.
 */
 
 #include <iostream>
@@ -70,9 +72,16 @@ int main(int argc, char* argv[]) {
     Position::init();
     Bitbases::init();
     Endgames::init();
-    Experience::init();
     Threads.set(size_t(Options["Threads"]));
-    Search::clear(); 
+    Search::clear();
+
+    // The EXP belongs to the compiled identity and is independent of JSON.
+    // Always load it before profile lookup or a command-line/PGO benchmark.
+    Experience::init();
+    Experience::wait_for_loading_finished();
+
+    // Activate a matching profile automatically if one is installed.
+    UCI::load_default_personality();
 
     // Start the UCI loop
     UCI::loop(argc, argv);

@@ -19,6 +19,8 @@
 /*
   This file is part of the modified Personality engine.
   Modified 2026-12-19: normalized the upstream license header.
+  Modified 2026-12-20 (STEP 4): decouple initialization and inspection of the compiled EXP from optional JSON profiles.
+  Modified 2026-12-20 (STEP 2): bind runtime experience to the compiled ID and disable it without an active matching profile.
   Modified 2026-12-19 (STEP 1): retained a fixed internal Eval Importance of 5 for experience inspection.
 */
 
@@ -957,7 +959,7 @@ namespace Experience
         };
 
         ExperienceData*currentExperience = nullptr;
-        bool experienceEnabled = true;
+        bool experienceEnabled = false;
         bool learningPaused = false;
     }
 
@@ -966,24 +968,31 @@ namespace Experience
     ////////////////////////////////////////////////////////////////
     void init()
     {
-        experienceEnabled = Options["Experience Enabled"];
-        if (!experienceEnabled)
+        // EXP belongs to the compiled ID, not to the optional profile.
+        // Load it even in a bare build directory: PGO bench must be able to
+        // create the first real start-position entry without any JSON.
+        if (!(bool)Options["Experience Enabled"])
         {
             unload();
             return;
         }
 
-        string filename = Options["Experience File"];
+        const string filename = string(compiled_personality_id()) + ".exp";
         if (currentExperience)
         {
             if (currentExperience->filename() == filename && currentExperience->loading_result())
+            {
+                experienceEnabled = true;
                 return;
+            }
 
             if (currentExperience)
                 unload();
         }
 
         currentExperience = new ExperienceData();
+        experienceEnabled = true;
+        sync_cout << "info string Experience file: " << filename << sync_endl;
         currentExperience->load(filename, false);
     }
 
@@ -998,6 +1007,7 @@ namespace Experience
 
         delete currentExperience;
         currentExperience = nullptr;
+        experienceEnabled = false;
     }
 
     void save()
@@ -1010,8 +1020,7 @@ namespace Experience
 
     const ExpEntryEx* probe(Key k)
     {
-        assert(experienceEnabled);
-        if (!currentExperience)
+        if (!experienceEnabled || !currentExperience)
             return nullptr;
 
         return currentExperience->probe(k);

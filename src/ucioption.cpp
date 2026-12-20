@@ -19,6 +19,9 @@
 /*
   This file is part of the modified Personality engine.
   Modified 2026-12-19: normalized the upstream license header.
+  Modified 2026-12-20 (STEP 4): keep the compiled EXP loaded independently of profile activation; missing JSON is normal during PGO.
+  Modified 2026-12-20 (STEP 3): automatically load the unique matching JSON and wait for experience at startup.
+  Modified 2026-12-20 (STEP 2): remove the public Experience File option; require the compiled ID before activating a profile.
   Modified 2026-12-19 (STEP 1): removed the five obsolete book-related UCI options.
 */
 
@@ -29,6 +32,7 @@
 #include <ostream>
 #include <sstream>
 #include <string>
+#include <system_error>
 #include <utility>
 
 #include "experience.h"
@@ -54,8 +58,10 @@ static void on_clear_hash(const Option&) { Search::clear(); }
 static void on_hash_size(const Option& o) { TT.resize(size_t(o)); }
 static void on_logger(const Option& o) { start_logger(o); }
 static void on_threads(const Option& o) { Threads.set(size_t(o)); }
-static void on_exp_enabled(const Option&) { Experience::init(); }
-static void on_exp_file(const Option&) { Experience::init(); }
+static void on_exp_enabled(const Option&) {
+    Threads.main()->wait_for_search_finished();
+    Experience::init();
+}
 
 std::filesystem::path binary_subdirectory(const char* name) {
     return std::filesystem::path(CommandLine::binaryDirectory) / name;
@@ -85,6 +91,39 @@ std::filesystem::path personality_path_from_option(std::string selection) {
     return binary_subdirectory("perGM") / relative;
 }
 
+// Exact filename match under the executable's perGM directory. Missing
+// profiles are expected during PGO; ambiguity and scan failures are errors.
+std::filesystem::path find_default_personality(std::string& error) {
+    namespace fs = std::filesystem;
+    const fs::path root = binary_subdirectory("perGM");
+    const fs::path filename = std::string(compiled_personality_id()) + ".json";
+    fs::path match;
+    std::error_code ec;
+    if (!fs::exists(root, ec)) {
+        if (ec && ec != std::errc::no_such_file_or_directory)
+            error = "cannot inspect " + root.string() + ": " + ec.message();
+        return {};
+    }
+
+    for (fs::recursive_directory_iterator it(root, ec), end;
+         !ec && it != end; it.increment(ec)) {
+        if (it->path().filename() == filename && it->is_regular_file(ec)) {
+            if (!match.empty()) {
+                error = "multiple files named " + filename.string()
+                      + " under " + root.string();
+                return {};
+            }
+            match = it->path();
+        }
+    }
+
+    if (ec) {
+        error = "cannot scan " + root.string() + ": " + ec.message();
+        return {};
+    }
+    return match;
+}
+
 std::filesystem::path personality_book_path(const Personality& personality) {
     return binary_subdirectory("Book") / std::filesystem::path(personality.BookFile).filename();
 }
@@ -94,9 +133,8 @@ void reset_personality() {
     activePersonality.reset();
     polybook[0].init("<empty>");
 
-    if (static_cast<std::string>(Options["Experience File"]) != "personality.exp")
-        Options["Experience File"] = std::string("personality.exp");
-
+    // Keep the compiled EXP available for inspection/bench; search itself
+    // prevents ordinary neutral games from using or adding experience.
     Search::clear();
     std::cout << "info string Personality unloaded; base engine settings restored" << std::endl;
 }
@@ -111,12 +149,6 @@ void apply_personality_book() {
     polybook[0].init(bookPath.string());
 }
 
-void select_experience_file(const std::filesystem::path& personalityPath) {
-    const std::string experienceFile = personalityPath.stem().string() + ".exp";
-    if (static_cast<std::string>(Options["Experience File"]) != experienceFile)
-        Options["Experience File"] = experienceFile;
-}
-
 static void on_load_personality(const Option& option) {
     const std::string selection = static_cast<std::string>(option);
 
@@ -125,26 +157,45 @@ static void on_load_personality(const Option& option) {
         return;
     }
 
-    const std::filesystem::path personalityPath = personality_path_from_option(selection);
+    std::string error;
+    const std::filesystem::path personalityPath = selection == "auto"
+        ? find_default_personality(error)
+        : personality_path_from_option(selection);
     if (personalityPath.empty()) {
-        std::cout << "info string Invalid personality path: " << selection << std::endl;
+        if (selection == "auto") {
+            if (!error.empty())
+                std::cout << "info string Automatic personality lookup failed: " << error << std::endl;
+        }
+        else
+            std::cout << "info string Invalid personality path: " << selection << std::endl;
         return;
     }
 
     Threads.main()->wait_for_search_finished();
 
     Personality candidate;
-    std::string error;
     if (!candidate.load_from_file(personalityPath.string(), &error)) {
         std::cout << "info string Could not load personality '" << selection
                   << "': " << error << std::endl;
         return;
     }
 
+    // Reject another identity (or a disabled profile) without changing the
+    // currently active profile, book or experience.
+    if (candidate.id != compiled_personality_id()) {
+        std::cout << "info string Personality ID mismatch: expected "
+                  << compiled_personality_id() << ", got " << candidate.id << std::endl;
+        return;
+    }
+    if (!candidate.enabled()) {
+        std::cout << "info string Cannot load a disabled personality profile" << std::endl;
+        return;
+    }
+
     // Atomic profile switch: evaluation and search see one complete object.
     activePersonality = std::move(candidate);
 
-    select_experience_file(personalityPath);
+    // The fixed EXP has already been initialized independently of the profile.
     apply_personality_book();
 
     // A new evaluation profile invalidates TT values and search histories.
@@ -174,11 +225,18 @@ void init(OptionsMap& o) {
     o["UCI_ShowWDL"]           << Option(false);
 
     // The JSON profile is the only source for style, Elo and personality book.
-    o["Load Personality"]      << Option("<empty>", on_load_personality);
+    o["Load Personality"]      << Option("auto", on_load_personality);
 
     o["Experience Enabled"]    << Option(true, on_exp_enabled);
-    o["Experience File"]       << Option("personality.exp", on_exp_file);
     o["Experience Readonly"]   << Option(false);
+}
+
+/// Run only after thread, position and search initialization.
+void load_default_personality() {
+    on_load_personality(Options["Load Personality"]);
+    if (!activePersonality.enabled())
+        std::cout << "info string No personality profile loaded; EXP available for bench and inspection only"
+                  << std::endl;
 }
 
 /// Our case insensitive less() function as required by UCI protocol

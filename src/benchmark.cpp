@@ -19,6 +19,7 @@
 /*
   This file is part of the modified Personality engine.
   Modified 2026-12-19: normalized the upstream license header.
+  Modified 2026-12-20: remove the unused benchmark position counter.
 */
 
 #include "benchmark.h"
@@ -156,8 +157,6 @@ list.emplace_back("setoption name Threads value " + threads);
 list.emplace_back("setoption name Hash value " + ttSize);
 list.emplace_back("ucinewgame");
 
-size_t posCounter = 0;
-
 for (const string& fen : fens)
 {
     if (fen.find("setoption") != string::npos)
@@ -166,7 +165,6 @@ for (const string& fen : fens)
     {
         list.emplace_back("position fen " + fen);
         list.emplace_back(go);
-        ++posCounter;
     }
 }
 

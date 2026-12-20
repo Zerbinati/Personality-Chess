@@ -19,6 +19,7 @@
 /*
   This file is part of the modified Personality engine.
   Modified 2026-12-19: normalized the upstream license header.
+  Modified 2026-12-20 (STEP 2): expose the immutable compiled personality ID.
 */
 
 #ifndef MISC_H_INCLUDED
@@ -58,6 +59,7 @@
 namespace Stockfish {
 
 std::string engine_info(bool to_uci = false);
+const char* compiled_personality_id();
 std::string compiler_info();
 
 void prefetch(void* addr);

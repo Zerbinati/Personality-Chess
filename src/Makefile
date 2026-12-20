@@ -41,16 +41,19 @@ else ifeq ($(COMP),mingw)
 	endif
 endif
 
-### UCI display name (independent of the executable filename).
-# Use a single-line name without double quotes or backslashes.
-PERSONALITY ?= Personality
-export PERSONALITY
+### Personality identity (independent of the executable filename).
+# PERSONALITY is the UCI name. PERSONALITY_ID is the stable JSON/EXP identifier.
+# By default both use the same name. To use a display name with spaces, set
+# PERSONALITY_ID explicitly. IDs are ASCII letters/digits/_/- (max 64 chars).
+PERSONALITY ?= Alekhine
+PERSONALITY_ID ?= $(PERSONALITY)
+export PERSONALITY PERSONALITY_ID
 
 ### Executable name
 ifeq ($(target_windows),yes)
- 	EXE = personality.exe
+ 	EXE = $(PERSONALITY_ID).exe
  else
- 	EXE = personality
+ 	EXE = $(PERSONALITY_ID)
  endif
 
 ### Executable basename used by clean targets on every platform
@@ -834,7 +837,7 @@ help:
 	@echo "make -j profile-build ARCH=x86-64-bmi2"
 	@echo "make -j profile-build ARCH=x86-64-bmi2 COMP=gcc COMPCXX=g++-9.0"
 	@echo "make -j build ARCH=x86-64-ssse3 COMP=clang"
-	@echo 'make -j build PERSONALITY="A. Alekhine" EXE=Alekhine'
+	@echo 'make -j build PERSONALITY=Alekhine EXE=Alekhine'
 	@echo ""
 	@echo "-------------------------------"
 ifeq ($(SUPPORTED_ARCH)$(help_skip_sanity), true)
@@ -966,11 +969,13 @@ config-sanity: net
 $(EXE): $(OBJS)
 	+$(CXX) -o $@ $(OBJS) $(LDFLAGS)
 
-# Force recompilation to ensure version info and the selected UCI name are up-to-date.
-# Pass the name as a single compiler argument, including any spaces.
+# Force recompilation to ensure version info and both identities are up-to-date.
 misc.o: misc.cpp FORCE
 	@test -n "$$PERSONALITY"
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -DPERSONALITY_UCI_NAME="\"$$PERSONALITY\"" -c $< -o $@
+	@case "$$PERSONALITY_ID" in ''|*[!a-zA-Z0-9_-]*|[!a-zA-Z]*) echo "Invalid PERSONALITY_ID: use an ASCII letter followed by letters, digits, _ or -"; exit 1;; esac
+	@test "$${#PERSONALITY_ID}" -le 64 || { echo "Invalid PERSONALITY_ID: maximum 64 characters"; exit 1; }
+	@case "$$(printf '%s' "$$PERSONALITY_ID" | tr '[:lower:]' '[:upper:]')" in CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]) echo "Invalid PERSONALITY_ID: reserved Windows filename"; exit 1;; esac
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -DPERSONALITY_UCI_NAME="\"$$PERSONALITY\"" -DPERSONALITY_COMPILED_ID="\"$$PERSONALITY_ID\"" -c $< -o $@
 FORCE:
 
 clang-profile-make:
